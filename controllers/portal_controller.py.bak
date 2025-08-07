@@ -1,0 +1,77 @@
+from odoo import http
+from odoo.http import request
+from odoo.addons.portal.controllers.portal import CustomerPortal
+
+class SchoolPortal(CustomerPortal):
+
+    @http.route(['/my/student_dashboard'], type='http', auth='user', website=True)
+    def student_dashboard(self, **kw):
+        user = request.env.user
+        student = request.env['school.student'].sudo().search([('user_id', '=', user.id)], limit=1)
+        if not student:
+            return request.redirect('/my')  # fallback
+
+        # Tareas de sus asignaturas (solo las no vencidas)
+        subjects = request.env['school.subject'].sudo().search([('course_id', '=', student.course_id.id)])
+        tasks = request.env['school.task'].sudo().search([
+            ('subject_id', 'in', subjects.ids),
+        ])
+        # Tareas enviadas por el alumno
+        submissions = request.env['school.task.submission'].sudo().search([
+            ('student_id', '=', student.id)
+        ])
+        # Comunicados
+        announcements = request.env['school.announcement'].sudo().search([
+            ('target', 'in', ['all', 'student'])
+        ], order='date desc', limit=10)
+
+        return request.render('sistema_esc.student_dashboard', {
+            'student': student,
+            'subjects': subjects,
+            'tasks': tasks,
+            'submissions': submissions,
+            'announcements': announcements,
+        })
+
+    @http.route(['/my/teacher_dashboard'], type='http', auth='user', website=True)
+    def teacher_dashboard(self, **kw):
+        user = request.env.user
+        teacher = request.env['school.teacher'].sudo().search([('user_id', '=', user.id)], limit=1)
+        if not teacher:
+            return request.redirect('/my')  # fallback
+
+        # Cursos y asignaturas que dicta
+        subjects = teacher.subject_ids
+        courses = subjects.mapped('course_id')
+        # Tareas creadas por este docente
+        tasks = request.env['school.task'].sudo().search([
+            ('teacher_id', '=', teacher.id)
+        ])
+        # Comunicados
+        announcements = request.env['school.announcement'].sudo().search([
+            ('target', 'in', ['all', 'teacher'])
+        ], order='date desc', limit=10)
+
+        return request.render('sistema_esc.teacher_dashboard', {
+            'teacher': teacher,
+            'subjects': subjects,
+            'courses': courses,
+            'tasks': tasks,
+            'announcements': announcements,
+        })
+
+    @http.route(['/my/task/submit/<int:task_id>'], type='http', auth='user', website=True, methods=['POST'])
+    def submit_task(self, task_id, **post):
+        user = request.env.user
+        student = request.env['school.student'].sudo().search([('user_id', '=', user.id)], limit=1)
+        task = request.env['school.task'].sudo().browse(task_id)
+        file = post.get('file')
+        file_name = post.get('file_name')
+        if student and task:
+            request.env['school.task.submission'].sudo().create({
+                'task_id': task.id,
+                'student_id': student.id,
+                'file': file,
+                'file_name': file_name,
+            })
+        return request.redirect('/my/student_dashboard')

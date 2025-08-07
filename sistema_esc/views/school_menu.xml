@@ -1,0 +1,9 @@
+<odoo>
+  <menuitem id="menu_school_root" name="Sistema Escolar" sequence="1"/>
+
+  <menuitem id="menu_school_students" name="Estudiantes" parent="menu_school_root" sequence="10" action="action_student"/>
+  <menuitem id="menu_school_teachers" name="Docentes" parent="menu_school_root" sequence="20" action="action_teacher"/>
+  <menuitem id="menu_school_courses" name="Cursos" parent="menu_school_root" sequence="30" action="action_course"/>
+  <menuitem id="menu_school_subjects" name="Asignaturas" parent="menu_school_root" sequence="40" action="action_subject"/>
+  <menuitem id="menu_school_announcements" name="Comunicados" parent="menu_school_root" sequence="50" action="action_announcement"/>
+</odoo>
